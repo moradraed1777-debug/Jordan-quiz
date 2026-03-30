@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>تحدي النشامى - مراد أبو حسين</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700;900&display=swap');
+        
+        body, html { 
+            margin: 0; padding: 0; min-height: 100vh;
+            font-family: 'Tajawal', sans-serif;
+            /* خلفية بتصميم ألوان علم الأردن (مستحيل تختفي لأنها كود) */
+            background: linear-gradient(135deg, #000000 0%, #ce1126 50%, #007a3d 100%);
+            background-attachment: fixed;
+            color: white;
+            overflow-x: hidden;
+        }
+
+        .glass-card { 
+            background: rgba(0, 0, 0, 0.8); 
+            backdrop-filter: blur(10px); 
+            border: 2px solid rgba(255, 255, 255, 0.1); 
+            border-radius: 30px;
+        }
+
+        .ans-btn { 
+            background: rgba(255, 255, 255, 0.05); 
+            transition: 0.3s; 
+            border: 1px solid rgba(255, 255, 255, 0.2); 
+            text-align: right; padding: 1.2rem; border-radius: 15px; 
+            width: 100%; font-weight: 700; margin-bottom: 12px;
+            font-size: 1.1rem;
+        }
+        .ans-btn:hover:not(:disabled) { background: white; color: black; transform: scale(1.02); }
+        .correct { background: #10b981 !important; color: white !important; border-color: white !important; }
+        .wrong { background: #ef4444 !important; color: white !important; border-color: white !important; }
+        
+        .progress-bar-fill { transition: width 0.4s ease; background: #ffffff; shadow: 0 0 10px white; }
+    </style>
+</head>
+<body>
+
+    <div id="login-screen" class="fixed inset-0 z-50 flex items-center justify-center bg-black p-4">
+        <div class="glass-card p-10 max-w-md w-full text-center">
+            <h1 class="text-4xl font-black text-white mb-2">تحدي النشامى 🇯🇴</h1>
+            <p class="text-gray-400 mb-8 italic text-sm text-red-500">تطوير: مراد أبو حسين</p>
+            <input type="text" id="student-name" placeholder="أدخل اسمك يا نشمي" 
+                   class="w-full p-4 rounded-xl bg-white/10 border border-white/20 text-white text-center text-xl outline-none focus:border-white mb-6">
+            <button onclick="startGame()" class="w-full bg-white text-black font-black py-4 rounded-xl text-xl hover:bg-gray-200 transition">ابدأ المسابقة</button>
+        </div>
+    </div>
+
+    <main id="main-content" class="hidden relative z-10 max-w-2xl mx-auto p-4 pt-10">
+        <div class="flex justify-between items-center mb-2 px-2 text-sm font-bold">
+            <span id="score" class="text-yellow-400">النقاط: 0</span>
+            <span id="q-counter" class="text-white">1 / 25</span>
+        </div>
+        <div class="w-full h-2 bg-white/10 rounded-full mb-8 overflow-hidden">
+            <div id="progress" class="progress-bar-fill h-full w-0"></div>
+        </div>
+
+        <div class="glass-card p-8">
+            <div id="quiz-box">
+                <h2 id="q-text" class="text-2xl font-bold text-white mb-8 leading-relaxed min-h-[80px]"></h2>
+                <div id="options"></div>
+            </div>
+
+            <div id="result" class="hidden text-center py-10">
+                <div class="text-6xl mb-6">🏆</div>
+                <h2 id="final-name" class="text-3xl font-black text-white mb-2"></h2>
+                <p id="final-score" class="text-2xl font-bold text-yellow-400 mb-8"></p>
+                <button onclick="location.reload()" class="bg-white text-black px-12 py-4 rounded-xl font-black text-xl transition">إعادة التحدي</button>
+            </div>
+        </div>
+
+        <footer class="text-center mt-12 pb-10">
+            <p class="text-gray-400 text-xs mb-1 tracking-widest">تطوير المبدع</p>
+            <p class="text-3xl font-black text-white">مراد أبو حسين</p>
+        </footer>
+    </main>
+
+    <script>
+        const sndCorrect = new Audio('https://assets.mixkit.co/active_storage/sfx/2000/2000-preview.mp3');
+        const sndWrong = new Audio('https://assets.mixkit.co/active_storage/sfx/2013/2013-preview.mp3');
+
+        const questions = [
+            { q: "في أي عام نال الأردن استقلاله التام؟", o: ["1946م", "1921م", "1952م"], c: 0 },
+            { q: "متى يصادف يوم العلم الأردني؟", o: ["16 نيسان", "25 أيار", "1 آذار"], c: 0 },
+            { q: "ذكرى معركة الكرامة الخالدة تصادف يوم:", o: ["21 آذار", "15 نيسان", "25 أيار"], c: 0 },
+            { q: "متى تم تعريب قيادة الجيش العربي؟", o: ["1 آذار 1956", "25 أيار 1946", "10 حزيران 1916"], c: 0 },
+            { q: "في أي تاريخ نحتفل بعيد الجلوس الملكي؟", o: ["9 حزيران", "11 آب", "30 كانون الثاني"], c: 0 },
+            { q: "متى انطلقت الثورة العربية الكبرى؟", o: ["1916م", "1921م", "1946م"], c: 0 },
+            { q: "يصادف عيد ميلاد الملك عبدالله الثاني يوم:", o: ["30 كانون الثاني", "14 تشرين الثاني", "28 حزيران"], c: 0 },
+            { q: "تأسست إمارة شرق الأردن في عام:", o: ["1921م", "1946م", "1952م"], c: 0 },
+            { q: "ذكرى ميلاد الملك الحسين (الباني) هي:", o: ["14 تشرين الثاني", "30 كانون الثاني", "1 آذار"], c: 0 },
+            { q: "ما هي الزهرة الوطنية للأردن؟", o: ["السوسنة السوداء", "الياسمين", "الورد الجوري"], c: 0 },
+            { q: "متى أصبح الأردن مملكة بدلاً من إمارة؟", o: ["1946م", "1921م", "1952م"], c: 0 },
+            { q: "نحتفل بيوم الجيش الأردني في تاريخ:", o: ["10 حزيران", "21 آذار", "1 آذار"], c: 0 },
+            { q: "ما هي عاصمة المملكة الأردنية الهاشمية؟", o: ["عمان", "الكرك", "السلط"], c: 0 },
+            { q: "كم ضلعاً للنجمة في العلم الأردني؟", o: ["7 أضلاع", "5 أضلاع", "6 أضلاع"], c: 0 },
+            { q: "متى تم توقيع الدستور الأردني الحالي؟", o: ["1952م", "1946م", "1999م"], c: 0 },
+            { q: "أين تقع قلعة الربض (عجلون)؟", o: ["عجلون", "إربد", "جرش"], c: 0 },
+            { q: "من هو 'شهيد القدس' من ملوك الأردن؟", o: ["الملك عبد الله الأول", "الملك طلال", "الملك الحسين"], c: 0 },
+            { q: "في أي عهد تم تعريب قيادة الجيش العربي؟", o: ["الملك الحسين", "الملك طلال", "الملك عبد الله الثاني"], c: 0 },
+            { q: "ما هو اللون المفقود: أسود، أبيض، أخضر، و...؟", o: ["أحمر", "أزرق", "أصفر"], c: 0 },
+            { q: "عيد ميلاد ولي العهد الأمير الحسين هو:", o: ["28 حزيران", "30 كانون الثاني", "10 حزيران"], c: 0 },
+            { q: "المناسبة الوطنية في 15 شباط هي:", o: ["يوم الوفاء للمتقاعدين", "يوم العلم", "تعريب الجيش"], c: 0 },
+            { q: "كم محافظة يوجد في المملكة؟", o: ["12 محافظة", "10 محافظات", "14 محافظة"], c: 0 },
+            { q: "يُلقب الملك عبد الله الثاني بـ:", o: ["المعزز", "الباني", "المؤسس"], c: 0 },
+            { q: "نحتفل بمئوية الدولة الأردنية منذ عام:", o: ["2021م", "2016م", "2020م"], c: 0 },
+            { q: "ما هو البحر الذي يقع جنوب الأردن؟", o: ["البحر الأحمر", "البحر الميت", "بحر العرب"], c: 0 }
+        ];
+
+        let cur = 0, score = 0, name = "", lock = false;
+
+        function startGame() {
+            name = document.getElementById('student-name').value.trim();
+            if (!name) return alert("أدخل اسمك يا نشمي");
+            document.getElementById('login-screen').style.display = 'none';
+            document.getElementById('main-content').classList.remove('hidden');
+            load();
+        }
+
+        function load() {
+            lock = false;
+            if (cur >= questions.length) {
+                document.getElementById('quiz-box').classList.add('hidden');
+                document.getElementById('result').classList.remove('hidden');
+                document.getElementById('final-name').innerText = `كفو يا ${name}!`;
+                document.getElementById('final-score').innerText = `نتيجة النشامى: ${score} من 100`;
+                return;
+            }
+            const d = questions[cur];
+            document.getElementById('q-text').innerText = d.q;
+            document.getElementById('q-counter').innerText = `${cur + 1} / 25`;
+            document.getElementById('progress').style.width = `${(cur / 25) * 100}%`;
+            
+            const optDiv = document.getElementById('options');
+            optDiv.innerHTML = '';
+            
+            let opts = [...d.o].map((t, i) => ({t, i})).sort(() => Math.random() - 0.5);
+            opts.forEach(o => {
+                const b = document.createElement('button');
+                b.className = "ans-btn text-white";
+                b.innerText = o.t;
+                b.onclick = () => {
+                    if(lock) return; lock = true;
+                    if(o.i === d.c) { b.classList.add('correct'); score += 4; sndCorrect.play(); }
+                    else { b.classList.add('wrong'); sndWrong.play(); }
+                    document.getElementById('score').innerText = `النقاط: ${score}`;
+                    setTimeout(() => { cur++; load(); }, 800);
+                };
+                optDiv.appendChild(b);
+            });
+        }
+    </script>
+</body>
+</html>
